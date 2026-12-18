@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>i love you nikita — 3D Typographic Pink Tulips</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070306;
+      color: #f9dbe6;
+      font-family: Georgia, "Times New Roman", serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 24px 26px;
+      z-index: 10;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      opacity: 0.82;
+      transition: opacity 0.4s ease;
+    }
+
+    .brand-title {
+      font-style: italic;
+      font-size: clamp(16px, 2vw, 22px);
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      color: #ffe8f0;
+      text-shadow: 0 0 22px rgba(232, 93, 143, 0.45);
+    }
+
+    .brand-meta {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(248, 185, 208, 0.6);
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: rgba(255, 226, 236, 0.52);
+      transition: opacity 0.5s ease;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .phase-pill {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 228, 236, 0.72);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(248, 162, 190, 0.2);
+      background: rgba(18, 6, 14, 0.5);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .hud-btn {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #ffe4ec;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(248, 162, 190, 0.32);
+      background: rgba(38, 10, 26, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(158, 36, 88, 0.5);
+      border-color: rgba(255, 224, 235, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .hud-btn:active {
+      transform: translateY(0);
+    }
+
+    .progress-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 10px;
+      display: flex;
+      align-items: flex-end;
+      cursor: pointer;
+      z-index: 12;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 210, 225, 0.08);
+      transition: height 0.15s ease;
+    }
+
+    .progress-wrap:hover .progress-track {
+      height: 5px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #9e2458, #f8a2be, #ffe5c4);
+      box-shadow: 0 0 12px rgba(248, 162, 190, 0.7);
+    }
+
+    .fallback {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: #ffd8e6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      background: #070306;
+      z-index: 20;
+    }
+
+    @media (max-width: 640px) {
+      .hud {
+        padding: 14px 16px 20px;
+      }
+      .phase-pill {
+        display: none;
+      }
+      .hint {
+        font-size: 10px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="hud">
+    <div class="hud-top">
+      <div class="brand">
+        <div class="brand-title">i love you nikita</div>
+        <div class="brand-meta" id="metaCount">21,011 words · 56 languages · 3 pink tulips</div>
+      </div>
+    </div>
+    <div class="hud-bottom">
+      <div class="hint" id="hintText">Drag to orbit · Scroll to zoom · Space to pause · R to replay</div>
+      <div class="controls">
+        <div class="phase-pill" id="phaseLabel">Dust awakening</div>
+        <button class="hud-btn" id="playPauseBtn" type="button" title="Pause or resume (Space)">Pause</button>
+        <button class="hud-btn" id="replayBtn" type="button" title="Replay animation (R)">Replay</button>
+      </div>
+    </div>
+  </div>
+  <div class="progress-wrap" id="progressWrap" title="Click or drag to scrub timeline">
+    <div class="progress-track">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+  <div class="fallback" id="fallbackMsg">WebGL is required to view this 3D typography scene.</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { Reflector } from 'three/addons/objects/Reflector.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // -----------------------------------------------------------------------
+    // 1. Seeded PRNG & Math Helpers
+    // -----------------------------------------------------------------------
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+
+    // -----------------------------------------------------------------------
+    // 2. Device Scaling & Renderer Setup
+    // -----------------------------------------------------------------------
+    const isMobile = window.innerWidth < 768 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const DESKTOP_TOTAL = 21011;
+    const TARGET_TOTAL = isMobile ? Math.round(DESKTOP_TOTAL * 0.6) : DESKTOP_TOTAL;
+
+    const metaCountEl = document.getElementById('metaCount');
+    metaCountEl.textContent = `${TARGET_TOTAL.toLocaleString()} words · 56 languages · 3 pink tulips`;
+
+    const BG_HEX = 0x070306;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(BG_HEX);
+    scene.fog = new THREE.FogExp2(BG_HEX, 0.0155);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 160);
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance',
+        alpha: false
+      });
+    } catch (err) {
+      document.getElementById('fallbackMsg').style.display = 'flex';
+      throw err;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    document.body.appendChild(renderer.domElement);
+
+    // -----------------------------------------------------------------------
+    // 3. Crisp Procedural Typography Atlas (No Fuzzy Shadow Bleed)
+    // -----------------------------------------------------------------------
+    function buildTypographyAtlas() {
+      const phrases = [
+        "i love you nikita",
+        "मैं तुमसे प्यार करता हूँ निकिता",
+        "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ ਨਿਕਿਤਾ",
+        "আমি তোমাকে ভালোবাসি নিকিতা",
+        "माझं तुझ्यावर प्रेम आहे निकिता",
+        "હું તને પ્રેમ કરું છું નિકિતા",
+        "நான் உன்னை காதலிக்கிறேன் நிகிதா",
+        "నేను నిన్ను ప్రేమిస్తున్నాను నికితా",
+        "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ ನಿಕಿತಾ",
+        "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു നികിത",
+        "म तिमीलाई माया गर्छु निकिता",
+        "میں تم سے پیار کرتا ہوں نکیتا",
+        "أحبك يا نيكيتا",
+        "دوستت دارم نیکیتا",
+        "אני אוהב אותך ניקיטה",
+        "je t'aime nikita",
+        "te amo nikita",
+        "ti amo nikita",
+        "ich liebe dich nikita",
+        "eu te amo nikita",
+        "ik hou van jou nikita",
+        "jag älskar dig nikita",
+        "jeg elsker deg nikita",
+        "jeg elsker dig nikita",
+        "rakastan sinua nikita",
+        "ég elska þig nikita",
+        "kocham cię nikita",
+        "miluji tě nikita",
+        "ľúbim ťa nikita",
+        "szeretlek nikita",
+        "te iubesc nikita",
+        "volim te nikita",
+        "ljubim te nikita",
+        "я люблю тебя никита",
+        "я кохаю тебе нікіта",
+        "обичам те никита",
+        "волим те никита",
+        "σ' αγαπώ νικίτα",
+        "seni seviyorum nikita",
+        "愛してるよ ニキタ",
+        "사랑해 니키타",
+        "我爱你 尼基塔",
+        "我愛你 尼基塔",
+        "ฉันรักคุณ นิกิต้า",
+        "anh yêu em nikita",
+        "aku cinta kamu nikita",
+        "saya cinta kamu nikita",
+        "mahal kita nikita",
+        "nakupenda nikita",
+        "tá grá agam duit nikita",
+        "rwy'n dy garu di nikita",
+        "t'estimo nikita",
+        "maite zaitut nikita",
+        "ma armastan sind nikita",
+        "es tevi mīlu nikita",
+        "aš tave myliu nikita"
+      ];
+
+      const cols = 4;
+      const rows = Math.ceil(phrases.length / cols); // 14
+      const width = 2048;
+      const height = 2048;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, width, height);
+
+      const cellW = width / cols;
+      const cellH = height / rows;
+      const entries = [];
+
+      const fallbackStack = 'Georgia, "Times New Roman", "Noto Serif", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", "Noto Sans Thai", system-ui, sans-serif';
+
+      for (let i = 0; i < phrases.length; i++) {
+        const text = phrases[i];
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const cx = col * cellW + cellW * 0.5;
+        const cy = row * cellH + cellH * 0.5;
+
+        const isLatin = /^[\u0000-\u024F\u1E00-\u1EFF\s'\-]+$/.test(text);
+        const stylePrefix = isLatin && (i % 3 !== 1) ? 'italic 600' : '600';
+
+        let fontSize = isLatin ? 46 : 40;
+        const maxDrawW = cellW - 40;
+        ctx.font = `${stylePrefix} ${fontSize}px ${fallbackStack}`;
+        let measured = ctx.measureText(text).width;
+        if (measured > maxDrawW) {
+          fontSize = Math.max(22, Math.floor(fontSize * (maxDrawW / measured)));
+          ctx.font = `${stylePrefix} ${fontSize}px ${fallbackStack}`;
+          measured = ctx.measureText(text).width;
+        }
+
+        // Crisp pure-white lettering without shadowBlur so alpha edges stay razor-sharp
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(text, cx, cy);
+
+        const padX = 10;
+        const drawW = Math.min(cellW - 16, measured + padX * 2);
+        const drawH = Math.min(cellH - 18, fontSize * 1.42);
+
+        const u0 = (cx - drawW * 0.5) / width;
+        const u1 = (cx + drawW * 0.5) / width;
+        const v1 = 1.0 - (cy - drawH * 0.5) / height;
+        const v0 = 1.0 - (cy + drawH * 0.5) / height;
+
+        entries.push({
+          uvRect: [u0, v0, u1, v1],
+          aspect: clamp(drawW / Math.max(1, drawH), 2.4, 7.5)
+        });
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.generateMipmaps = true;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.wrapS = THREE.ClampToEdgeWrapping;
+      texture.wrapT = THREE.ClampToEdgeWrapping;
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      texture.needsUpdate = true;
+
+      return { texture, entries, size: width };
+    }
+
+    const atlas = buildTypographyAtlas();
+
+    // -----------------------------------------------------------------------
+    // 4. Botanical Trio Specification — 3 Sculptural Pink Tulips
+    // -----------------------------------------------------------------------
+    const tulipConfigs = [
+      {
+        name: 'hero',
+        seed: 21011,
+        weight: 8000 / DESKTOP_TOTAL,
+        b0: new THREE.Vector3(0.0, 0.0, 0.0),
+        b1: new THREE.Vector3(0.18, 2.8, 0.16),
+        b2: new THREE.Vector3(-0.42, 6.0, 0.06),
+        b3: new THREE.Vector3(-0.22, 8.75, 0.12),
+        headScale: 1.18,
+        cupOpenness: 0.78,
+        bloomDelay: 0.0,
+        swayPhase: 0.0,
+        hueShift: 0.0,
+        leaves: [
+          { tAttach: 0.08, angle: 0.58, length: 5.4, width: 1.15, arch: 1.75, twist: 0.22 },
+          { tAttach: 0.20, angle: -2.42, length: 4.7, width: 1.02, arch: 1.45, twist: -0.20 }
+        ]
+      },
+      {
+        name: 'right',
+        seed: 42087,
+        weight: 6750 / DESKTOP_TOTAL,
+        b0: new THREE.Vector3(0.24, 0.0, -0.14),
+        b1: new THREE.Vector3(0.88, 2.35, -0.08),
+        b2: new THREE.Vector3(2.25, 5.15, -0.35),
+        b3: new THREE.Vector3(2.85, 7.25, -0.22),
+        headScale: 1.06,
+        cupOpenness: 0.94,
+        bloomDelay: 0.07,
+        swayPhase: 1.9,
+        hueShift: 0.028,
+        leaves: [
+          { tAttach: 0.08, angle: -0.38, length: 4.8, width: 1.05, arch: 1.62, twist: -0.22 },
+          { tAttach: 0.22, angle: 2.32, length: 4.1, width: 0.92, arch: 1.32, twist: 0.18 }
+        ]
+      },
+      {
+        name: 'left',
+        seed: 88311,
+        weight: 6261 / DESKTOP_TOTAL,
+        b0: new THREE.Vector3(-0.24, 0.0, -0.18),
+        b1: new THREE.Vector3(-0.92, 2.05, -0.24),
+        b2: new THREE.Vector3(-2.45, 4.45, -0.78),
+        b3: new THREE.Vector3(-2.95, 6.25, -0.92),
+        headScale: 0.98,
+        cupOpenness: 0.56,
+        bloomDelay: 0.14,
+        swayPhase: 3.7,
+        hueShift: -0.022,
+        leaves: [
+          { tAttach: 0.10, angle: 1.62, length: 4.35, width: 0.96, arch: 1.48, twist: 0.24 },
+          { tAttach: 0.24, angle: -1.48, length: 3.75, width: 0.86, arch: 1.22, twist: -0.16 }
+        ]
+      }
+    ];
+
+    const rawCounts = tulipConfigs.map((c) => Math.floor(c.weight * TARGET_TOTAL));
+    let remainder = TARGET_TOTAL - rawCounts.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < remainder; i++) {
+      rawCounts[i % rawCounts.length]++;
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. Botanical Color Palette
+    // -----------------------------------------------------------------------
+    const colPetalBase = new THREE.Color('#3b0a22');   // deep velvet berry heart
+    const colPetalLow  = new THREE.Color('#a61e57');   // rich rose magenta
+    const colPetalMid  = new THREE.Color('#ef5b92');   // luminous tulip pink
+    const colPetalHigh = new THREE.Color('#fba8c6');   // soft peony blush
+    const colPetalRim  = new THREE.Color('#fff0f5');   // pearl-pink petal rim
+
+    const colStemBase  = new THREE.Color('#13281d');
+    const colStemMid   = new THREE.Color('#274d38');
+    const colLeafEdge  = new THREE.Color('#4d7a5d');
+    const colLeafPlum  = new THREE.Color('#6b3b55');
+
+    const colStamen    = new THREE.Color('#7a1a42');
+    const colAnther    = new THREE.Color('#2e0e1d');
+    const colPollen    = new THREE.Color('#f2c082');
+    const colPistil    = new THREE.Color('#fae0d4');
+
+    function samplePetalColor(v, uAbs, isInner, hueShift, rng, out) {
+      if (v < 0.24) {
+        out.copy(colPetalBase).lerp(colPetalLow, v / 0.24);
+      } else if (v < 0.60) {
+        out.copy(colPetalLow).lerp(colPetalMid, (v - 0.24) / 0.36);
+      } else if (v < 0.86) {
+        out.copy(colPetalMid).lerp(colPetalHigh, (v - 0.60) / 0.26);
+      } else {
+        out.copy(colPetalHigh).lerp(colPetalRim, (v - 0.86) / 0.14);
+      }
+
+      // Luminous translucent petal rim along outer contour and tip
+      const edgeGlow = Math.pow(uAbs, 2.0) * (0.32 + 0.28 * v) + Math.pow(Math.max(0, v - 0.78) / 0.22, 1.8) * 0.35;
+      out.lerp(colPetalRim, clamp(edgeGlow * 0.55, 0, 0.75));
+
+      // Subtle depth separation: inner whorl is slightly richer at base, brighter at tip
+      if (isInner) {
+        out.lerp(v > 0.5 ? colPetalHigh : colPetalBase, 0.16);
+      }
+
+      const hsl = { h: 0, s: 0, l: 0 };
+      out.getHSL(hsl);
+      out.setHSL(
+        (hsl.h + hueShift + (rng() - 0.5) * 0.014 + 1) % 1,
+        clamp(hsl.s + (rng() - 0.5) * 0.05, 0.25, 0.96),
+        clamp(hsl.l + (rng() - 0.5) * 0.035, 0.07, 0.95)
+      );
+      return out;
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. Sculpted Tulip Petal & Arching Leaf Parametric Surfaces
+    // -----------------------------------------------------------------------
+    function evalTulipPetalPoint(u, v, phi, isInner, openState, cfg, out) {
+      const s = cfg.headScale;
+      const baseRadius = (isInner ? 0.20 : 0.34) * s;
+      const petalLen = (isInner ? 2.85 : 3.05) * s;
+      // Distinct tulip teardrop width: fuller belly around v=0.45, tapered pointed-oval tip
+      const widthEnv = Math.sin(Math.pow(v, 0.66) * Math.PI) * (0.92 + 0.18 * Math.sin(v * Math.PI * 0.85));
+      const maxWidth = (isInner ? 1.12 : 1.28) * s;
+      const across = u * (maxWidth * 0.5 * widthEnv);
+
+      // Bud: tight upright goblet curving inward at the tip
+      const budBelly = Math.sin(v * Math.PI * 0.88) * (isInner ? 0.62 : 0.78) * s;
+      const budClose = Math.pow(v, 2.0) * (isInner ? 0.66 : 0.58) * s;
+      const rBud = baseRadius + budBelly - budClose;
+      const yBud = v * petalLen * (isInner ? 0.96 : 1.0);
+
+      // Bloom: classic sculpted tulip chalice with graceful flared outer petals
+      const flare = (isInner ? 0.36 : 0.68) * cfg.cupOpenness;
+      const bellyOpen = Math.sin(v * Math.PI * 0.78) * (isInner ? 0.92 : 1.12) * s;
+      const tipFlare = Math.pow(Math.max(0, v - 0.45) / 0.55, 1.85) * flare * 1.15 * s;
+      const rOpen = baseRadius + bellyOpen + tipFlare;
+      const yOpen = v * petalLen * (0.95 - 0.14 * flare) - tipFlare * 0.22;
+
+      const r = lerp(rBud, rOpen, openState);
+      const y = lerp(yBud, yOpen, openState);
+
+      // Concave spoon cupping (deeper in the belly, softer near tip)
+      const cup = (1.0 - u * u) * (isInner ? 0.28 : 0.34) * widthEnv * s;
+      const rad = Math.max(0.08, r + cup);
+
+      const cp = Math.cos(phi);
+      const sp = Math.sin(phi);
+      const tx = -sp;
+      const tz = cp;
+
+      // Delicate tulip petal lip undulation
+      const wave = Math.sin(v * 7.5 + phi * 2.0) * 0.02 * u * u * s;
+
+      return out.set(
+        cp * (rad + wave) + tx * across,
+        y,
+        sp * (rad + wave) + tz * across
+      );
+    }
+
+    const _duP = new THREE.Vector3();
+    const _dvP = new THREE.Vector3();
+    const _radialRef = new THREE.Vector3();
+
+    function evalTulipPetal(u, v, phi, isInner, openState, cfg, outPos, outTan, outNrm) {
+      evalTulipPetalPoint(u, v, phi, isInner, openState, cfg, outPos);
+
+      // Exact numerical surface derivatives for clean tangent & outward normal
+      const eps = 0.015;
+      const u2 = u + eps <= 1.0 ? u + eps : u - eps;
+      const uSign = u2 > u ? 1.0 : -1.0;
+      evalTulipPetalPoint(u2, v, phi, isInner, openState, cfg, _duP);
+      _duP.sub(outPos).multiplyScalar(uSign).normalize();
+
+      const v2 = v + eps <= 1.0 ? v + eps : v - eps;
+      const vSign = v2 > v ? 1.0 : -1.0;
+      evalTulipPetalPoint(u, v2, phi, isInner, openState, cfg, _dvP);
+      _dvP.sub(outPos).multiplyScalar(vSign).normalize();
+
+      outTan.copy(_duP);
+      outNrm.crossVectors(_dvP, _duP).normalize();
+      _radialRef.set(Math.cos(phi), 0.15, Math.sin(phi));
+      if (outNrm.dot(_radialRef) < 0) outNrm.negate();
+    }
+
+    function evalTulipLeafPoint(u, v, leaf, isOpen, out) {
+      // Narrow, sculptural sword-like tulip leaf tapering cleanly to a point
+      const env = Math.sin(Math.pow(v, 0.56) * Math.PI) * (1.0 - 0.18 * v);
+      const halfW = leaf.width * 0.5 * env;
+      const across = u * halfW;
+
+      // V-shaped midrib fold characteristic of tulip foliage
+      const channel = Math.pow(Math.abs(u), 1.35) * 0.24 * env;
+      const arch = isOpen ? leaf.arch : leaf.arch * 0.22;
+      const reach = 0.16 + v * 0.24 + Math.pow(v, 1.55) * arch;
+      const rise = v * leaf.length * (isOpen ? 0.78 : 0.96) - Math.pow(v, 2.3) * arch * (isOpen ? 0.62 : 0.10);
+
+      const ang = leaf.angle + leaf.twist * v * (isOpen ? 1.0 : 0.3);
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+
+      const rad = reach + channel;
+      return out.set(
+        ca * rad - sa * across,
+        rise,
+        sa * rad + ca * across
+      );
+    }
+
+    function evalTulipLeaf(u, v, leaf, isOpen, outPos, outTan, outNrm) {
+      evalTulipLeafPoint(u, v, leaf, isOpen, outPos);
+
+      const eps = 0.018;
+      const v2 = v + eps <= 1.0 ? v + eps : v - eps;
+      const vSign = v2 > v ? 1.0 : -1.0;
+      evalTulipLeafPoint(u, v2, leaf, isOpen, _dvP);
+      _dvP.sub(outPos).multiplyScalar(vSign).normalize();
+
+      const u2 = u + eps <= 1.0 ? u + eps : u - eps;
+      const uSign = u2 > u ? 1.0 : -1.0;
+      evalTulipLeafPoint(u2, v, leaf, isOpen, _duP);
+      _duP.sub(outPos).multiplyScalar(uSign).normalize();
+
+      // Orient leaf typography ALONG the leaf growth vein so words never poke outside the blade!
+      outTan.copy(_dvP);
+      outNrm.crossVectors(_duP, _dvP).normalize();
+      const ang = leaf.angle + leaf.twist * v;
+      _radialRef.set(Math.cos(ang), 0.35, Math.sin(ang));
+      if (outNrm.dot(_radialRef) < 0) outNrm.negate();
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. Build Instanced Curved-Text Tulip Geometry
+    // -----------------------------------------------------------------------
+    function buildTulipInstanceGeometry(cfg, totalCount) {
+      const rng = mulberry32(cfg.seed);
+
+      const basePlane = new THREE.PlaneGeometry(1, 1, 8, 1);
+      const geom = new THREE.InstancedBufferGeometry();
+      geom.index = basePlane.index;
+      geom.attributes.position = basePlane.attributes.position;
+      geom.attributes.uv = basePlane.attributes.uv;
+      basePlane.dispose();
+
+      // Give even more density to the 6 petals so the tulip goblets look lush & unmistakable
+      const nStem   = Math.round(totalCount * 0.105);
+      const nLeaves = Math.round(totalCount * 0.145);
+      const nCenter = Math.round(totalCount * 0.055);
+      const nPetals = totalCount - nStem - nLeaves - nCenter;
+
+      const iPos0  = new Float32Array(totalCount * 3);
+      const iTan0  = new Float32Array(totalCount * 3);
+      const iNrm0  = new Float32Array(totalCount * 3);
+      const iPos1  = new Float32Array(totalCount * 3);
+      const iTan1  = new Float32Array(totalCount * 3);
+      const iNrm1  = new Float32Array(totalCount * 3);
+      const iHinge = new Float32Array(totalCount * 3);
+      const iShape = new Float32Array(totalCount * 4);
+      const iColor = new Float32Array(totalCount * 4);
+      const iMeta  = new Float32Array(totalCount * 4);
+      const iUV    = new Float32Array(totalCount * 4);
+      const iFrom  = new Float32Array(totalCount * 4);
+
+      const p0 = new THREE.Vector3(), t0 = new THREE.Vector3(), n0 = new THREE.Vector3();
+      const p1 = new THREE.Vector3(), t1 = new THREE.Vector3(), n1 = new THREE.Vector3();
+      const tmp = new THREE.Color();
+
+      let idx = 0;
+
+      function pushInstance(componentId, bloomStagger, swayWeight, opacityScale, hingeX, hingeY, hingeZ, len, h, curveLong, curveTrans, spawnRadius, arriveStart, atlasIdx) {
+        const i3 = idx * 3;
+        const i4 = idx * 4;
+
+        iPos0[i3] = p0.x; iPos0[i3 + 1] = p0.y; iPos0[i3 + 2] = p0.z;
+        iTan0[i3] = t0.x; iTan0[i3 + 1] = t0.y; iTan0[i3 + 2] = t0.z;
+        iNrm0[i3] = n0.x; iNrm0[i3 + 1] = n0.y; iNrm0[i3 + 2] = n0.z;
+
+        iPos1[i3] = p1.x; iPos1[i3 + 1] = p1.y; iPos1[i3 + 2] = p1.z;
+        iTan1[i3] = t1.x; iTan1[i3 + 1] = t1.y; iTan1[i3 + 2] = t1.z;
+        iNrm1[i3] = n1.x; iNrm1[i3 + 1] = n1.y; iNrm1[i3 + 2] = n1.z;
+
+        iHinge[i3] = hingeX; iHinge[i3 + 1] = hingeY; iHinge[i3 + 2] = hingeZ;
+
+        const entry = atlas.entries[atlasIdx];
+        iShape[i4] = len;
+        iShape[i4 + 1] = h;
+        iShape[i4 + 2] = curveLong;
+        iShape[i4 + 3] = curveTrans;
+
+        iColor[i4] = tmp.r;
+        iColor[i4 + 1] = tmp.g;
+        iColor[i4 + 2] = tmp.b;
+        iColor[i4 + 3] = rng();
+
+        iMeta[i4] = componentId;
+        iMeta[i4 + 1] = bloomStagger;
+        iMeta[i4 + 2] = swayWeight;
+        iMeta[i4 + 3] = opacityScale;
+
+        iUV[i4] = entry.uvRect[0];
+        iUV[i4 + 1] = entry.uvRect[1];
+        iUV[i4 + 2] = entry.uvRect[2];
+        iUV[i4 + 3] = entry.uvRect[3];
+
+        const ang = rng() * Math.PI * 2;
+        const elev = (rng() - 0.32) * spawnRadius * 0.9;
+        const dist = spawnRadius * (0.55 + rng() * 0.9);
+        iFrom[i4] = Math.cos(ang) * dist;
+        iFrom[i4 + 1] = elev;
+        iFrom[i4 + 2] = Math.sin(ang) * dist;
+        iFrom[i4 + 3] = arriveStart;
+
+        idx++;
+      }
+
+      // ---- A. Slender Botanical Stem (componentId = 0)
+      // Words run VERTICALLY / gently helically along the stem axis so the stalk stays sleek!
+      for (let i = 0; i < nStem; i++) {
+        const tStem = 0.02 + Math.pow(rng(), 0.96) * 0.96;
+        const ang = rng() * Math.PI * 2;
+        const stemR = lerp(0.165, 0.125, tStem) * cfg.headScale * (0.94 + rng() * 0.10);
+
+        p0.set(tStem, ang, stemR);
+        p1.copy(p0);
+        t0.set(0, 1, 0);
+        t1.copy(t0);
+        n0.set(Math.cos(ang), 0, Math.sin(ang));
+        n1.copy(n0);
+
+        tmp.copy(colStemBase).lerp(colStemMid, tStem);
+        if (rng() > 0.78) tmp.lerp(colLeafEdge, 0.38);
+
+        const atlasIdx = Math.floor(rng() * atlas.entries.length);
+        const h = 0.052 + rng() * 0.024;
+        const len = Math.min(0.42, h * atlas.entries[atlasIdx].aspect * (0.85 + rng() * 0.2));
+
+        pushInstance(
+          0.0,
+          0.0,
+          tStem,
+          0.9 + rng() * 0.15,
+          tStem, ang, stemR,
+          len, h,
+          0.0, -0.025, // slight inward wrap across width around the cylinder
+          9.5,
+          clamp(tStem * 0.42 + rng() * 0.1, 0.0, 0.72),
+          atlasIdx
+        );
+      }
+
+      // ---- B. Sword-Like Arching Leaves (componentId = 1)
+      // Words run along the leaf vein and stay strictly inside the tapered blade!
+      for (let i = 0; i < nLeaves; i++) {
+        const leaf = cfg.leaves[i % cfg.leaves.length];
+        const v = 0.05 + Math.pow(rng(), 0.82) * 0.90;
+        const u = (rng() * 2 - 1) * 0.92;
+
+        evalTulipLeaf(u, v, leaf, false, p0, t0, n0);
+        evalTulipLeaf(u, v, leaf, true, p1, t1, n1);
+
+        const edge = Math.abs(u);
+        tmp.copy(colStemBase).lerp(colStemMid, 0.28 + v * 0.62);
+        if (edge > 0.6) {
+          tmp.lerp(rng() > 0.4 ? colLeafEdge : colLeafPlum, ((edge - 0.6) / 0.4) * 0.62);
+        }
+
+        const atlasIdx = Math.floor(rng() * atlas.entries.length);
+        const taper = Math.sin(v * Math.PI);
+        const h = (0.058 + rng() * 0.028) * (0.65 + 0.45 * taper);
+        const len = Math.min(0.48, h * atlas.entries[atlasIdx].aspect * (0.8 + rng() * 0.25));
+
+        pushInstance(
+          1.0,
+          v * 0.35 + (i % cfg.leaves.length) * 0.14,
+          clamp(leaf.tAttach + v * 0.35, 0.1, 1.0),
+          0.9 + rng() * 0.18,
+          leaf.tAttach, 0.18, 0.0,
+          len, h,
+          -0.025, -0.02,
+          11.0,
+          clamp(0.16 + v * 0.34 + rng() * 0.16, 0.06, 0.78),
+          atlasIdx
+        );
+      }
+
+      // ---- C. Inner Center: 6 Stamens + 3-Lobed Pistil (componentId = 2)
+      for (let i = 0; i < nCenter; i++) {
+        const isPistil = rng() < 0.25;
+        const s = cfg.headScale;
+        if (isPistil) {
+          const lobe = Math.floor(rng() * 3) * (Math.PI * 2 / 3);
+          const v = rng();
+          const r = (v > 0.82 ? 0.11 : 0.05) * s * (0.7 + rng() * 0.45);
+          const ang = lobe + (rng() - 0.5) * 0.85;
+          p0.set(Math.cos(ang) * r, v * 1.15 * s, Math.sin(ang) * r);
+          p1.set(Math.cos(ang) * r * 1.08, v * 1.22 * s, Math.sin(ang) * r * 1.08);
+          t0.set(0, 1, 0);
+          t1.copy(t0);
+          n0.set(Math.cos(ang), 0.2, Math.sin(ang)).normalize();
+          n1.copy(n0);
+          tmp.copy(colPistil);
+          if (v < 0.35) tmp.lerp(colStemMid, 0.5);
+        } else {
+          const stamenIdx = Math.floor(rng() * 6);
+          const phi = stamenIdx * (Math.PI * 2 / 6) + Math.PI / 6;
+          const v = rng();
+          const isAnther = v > 0.64;
+          const spread = (isAnther ? 0.22 : 0.18) * s + (rng() - 0.5) * 0.035;
+          const r0 = spread * (0.62 + v * 0.35);
+          const r1 = spread * (0.85 + v * 0.58);
+          const ang = phi + (rng() - 0.5) * 0.24;
+          p0.set(Math.cos(ang) * r0, v * 1.42 * s, Math.sin(ang) * r0);
+          p1.set(Math.cos(ang) * r1, v * 1.48 * s, Math.sin(ang) * r1);
+          t0.set(0, 1, 0);
+          t1.copy(t0);
+          n0.set(Math.cos(ang), 0.15, Math.sin(ang)).normalize();
+          n1.copy(n0);
+          if (isAnther) {
+            tmp.copy(colAnther).lerp(colPollen, rng() * 0.72);
+          } else {
+            tmp.copy(colStamen).lerp(colPetalHigh, v * 0.42);
+          }
+        }
+
+        const atlasIdx = Math.floor(rng() * atlas.entries.length);
+        const h = 0.052 + rng() * 0.022;
+        const len = Math.min(0.28, h * atlas.entries[atlasIdx].aspect * 0.72);
+
+        pushInstance(
+          2.0,
+          0.32 + rng() * 0.22,
+          1.0,
+          0.95,
+          0, 0.08, 0,
+          len, h,
+          -0.015, 0.0,
+          12.0,
+          clamp(0.26 + rng() * 0.36, 0.14, 0.82),
+          atlasIdx
+        );
+      }
+
+      // ---- D. 6 Sculpted Tulip Petals (2 Whorls of 3, alternating 60°)
+      for (let i = 0; i < nPetals; i++) {
+        const isInner = (i % 2) === 1;
+        const whorlIdx = Math.floor(i / 2) % 3;
+        const basePhi = whorlIdx * (Math.PI * 2 / 3) + (isInner ? Math.PI / 3 : 0);
+
+        // Concentrate slightly more words along the upper rim & petal contour for a luminous silhouette
+        let v = 0.04 + rng() * 0.94;
+        if (rng() < 0.34) v = 0.58 + Math.pow(rng(), 0.72) * 0.40;
+        let u = (rng() * 2 - 1) * 0.94;
+        if (rng() < 0.22) u = (rng() < 0.5 ? -1 : 1) * (0.72 + rng() * 0.24);
+
+        evalTulipPetal(u, v, basePhi, isInner, 0.0, cfg, p0, t0, n0);
+        evalTulipPetal(u, v, basePhi, isInner, 1.0, cfg, p1, t1, n1);
+
+        const hingeR = (isInner ? 0.20 : 0.34) * cfg.headScale;
+        const hx = Math.cos(basePhi) * hingeR;
+        const hy = 0.04 * cfg.headScale;
+        const hz = Math.sin(basePhi) * hingeR;
+
+        samplePetalColor(v, Math.abs(u), isInner, cfg.hueShift, rng, tmp);
+
+        const atlasIdx = Math.floor(rng() * atlas.entries.length);
+        // Scale ribbon width to fit gracefully within the petal's width at height v
+        const widthEnv = Math.sin(Math.pow(v, 0.66) * Math.PI);
+        const h = (0.068 + rng() * 0.036) * (0.78 + 0.32 * widthEnv);
+        const rawLen = h * atlas.entries[atlasIdx].aspect * (0.76 + rng() * 0.24);
+        const maxAllowedLen = Math.max(0.22, widthEnv * cfg.headScale * 0.65);
+        const len = Math.min(rawLen, maxAllowedLen);
+
+        // Negative curvature bends ribbon INWARD to hug the convex outside of the cupped tulip petal
+        const curveLong = -(isInner ? 0.065 : 0.075) * (0.7 + 0.4 * widthEnv);
+        const curveTrans = -0.02 * Math.sin(v * Math.PI);
+
+        const stagger = (isInner ? 0.20 : 0.0) + cfg.bloomDelay + (1.0 - v) * 0.05 + rng() * 0.07;
+
+        pushInstance(
+          isInner ? 4.0 : 3.0,
+          clamp(stagger, 0, 0.55),
+          1.0,
+          0.9 + rng() * 0.16,
+          hx, hy, hz,
+          len, h,
+          curveLong, curveTrans,
+          13.5,
+          clamp(rng() * 0.60 + (isInner ? 0.10 : 0.0) + (1.0 - v) * 0.08, 0.0, 0.84),
+          atlasIdx
+        );
+      }
+
+      geom.setAttribute('iPos0',  new THREE.InstancedBufferAttribute(iPos0, 3));
+      geom.setAttribute('iTan0',  new THREE.InstancedBufferAttribute(iTan0, 3));
+      geom.setAttribute('iNrm0',  new THREE.InstancedBufferAttribute(iNrm0, 3));
+      geom.setAttribute('iPos1',  new THREE.InstancedBufferAttribute(iPos1, 3));
+      geom.setAttribute('iTan1',  new THREE.InstancedBufferAttribute(iTan1, 3));
+      geom.setAttribute('iNrm1',  new THREE.InstancedBufferAttribute(iNrm1, 3));
+      geom.setAttribute('iHinge', new THREE.InstancedBufferAttribute(iHinge, 3));
+      geom.setAttribute('iShape', new THREE.InstancedBufferAttribute(iShape, 4));
+      geom.setAttribute('iColor', new THREE.InstancedBufferAttribute(iColor, 4));
+      geom.setAttribute('iMeta',  new THREE.InstancedBufferAttribute(iMeta, 4));
+      geom.setAttribute('iUV',    new THREE.InstancedBufferAttribute(iUV, 4));
+      geom.setAttribute('iFrom',  new THREE.InstancedBufferAttribute(iFrom, 4));
+
+      geom.instanceCount = totalCount;
+      geom.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 6, 0), 32);
+      return geom;
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. Custom GLSL Vertex & Fragment Shaders (NaN-Free, Mirror-Safe, Crisp)
+    // -----------------------------------------------------------------------
+    const VERTEX_SHADER = /* glsl */ `
+      precision highp float;
+
+      attribute vec3 iPos0;
+      attribute vec3 iTan0;
+      attribute vec3 iNrm0;
+      attribute vec3 iPos1;
+      attribute vec3 iTan1;
+      attribute vec3 iNrm1;
+      attribute vec3 iHinge;
+      attribute vec4 iShape;
+      attribute vec4 iColor;
+      attribute vec4 iMeta;
+      attribute vec4 iUV;
+      attribute vec4 iFrom;
+
+      uniform float uTime;
+      uniform float uArrive;
+      uniform float uGrow;
+      uniform float uBudScale;
+      uniform float uLeaf;
+      uniform float uLeafOpen;
+      uniform float uBloom;
+      uniform float uSway;
+      uniform float uSwayPhase;
+      uniform vec3 uB0;
+      uniform vec3 uB1;
+      uniform vec3 uB2;
+      uniform vec3 uB3;
+
+      varying vec2 vLocalUv;
+      varying vec4 vUvRect;
+      varying vec3 vColor;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vVis;
+      varying float vFly;
+      varying float vComp;
+
+      vec3 bez(float t) {
+        float u = 1.0 - t;
+        return u*u*u*uB0 + 3.0*u*u*t*uB1 + 3.0*u*t*t*uB2 + t*t*t*uB3;
+      }
+
+      vec3 bezTan(float t) {
+        float u = 1.0 - t;
+        vec3 d = 3.0*u*u*(uB1 - uB0) + 6.0*u*t*(uB2 - uB1) + 3.0*t*t*(uB3 - uB2);
+        return normalize(d + vec3(0.0, 0.0001, 0.0));
+      }
+
+      mat3 stemBasis(vec3 upIn) {
+        vec3 up = normalize(upIn + vec3(0.0, 0.0001, 0.0));
+        vec3 ref = abs(up.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+        vec3 side = normalize(cross(up, ref));
+        vec3 fwd = normalize(cross(side, up));
+        return mat3(side, up, fwd);
+      }
+
+      vec3 dualAxisSway(vec3 p, float weight) {
+        float h = clamp(p.y / 9.5, 0.0, 1.4);
+        float w = h * h * weight * uSway;
+        float sx = sin(uTime * 0.72 + uSwayPhase + p.y * 0.14) * 0.22
+                 + sin(uTime * 1.28 + uSwayPhase * 1.4) * 0.05;
+        float sz = cos(uTime * 0.56 + uSwayPhase * 0.8 + p.x * 0.18) * 0.16
+                 + sin(uTime * 1.05 + uSwayPhase * 2.1) * 0.04;
+        return vec3(sx * w, -abs(sx) * 0.05 * w, sz * w);
+      }
+
+      void main() {
+        float comp = iMeta.x;
+        float stagger = iMeta.y;
+        float swayW = iMeta.z;
+        float opacScale = iMeta.w;
+        float seed = iColor.a;
+
+        vLocalUv = uv;
+        vUvRect = iUV;
+        vColor = iColor.rgb;
+        vComp = comp;
+
+        // Per-instance arrival progress
+        float arrStart = iFrom.w * 0.72;
+        float arrRaw = clamp((uArrive - arrStart) / 0.28, 0.0, 1.0);
+        float arr = 1.0 - pow(1.0 - arrRaw, 3.0);
+        float settle = smoothstep(0.50, 1.0, arrRaw);
+        float fly = 1.0 - settle;
+        vFly = fly;
+
+        vec3 targetCenter = vec3(0.0);
+        vec3 targetTan = vec3(1.0, 0.0, 0.0);
+        vec3 targetNrm = vec3(0.0, 0.0, 1.0);
+        float vis = 1.0;
+        float localScale = 1.0;
+
+        if (comp < 0.5) {
+          // STEM: words run sleekly along the stem axis
+          float tStem = iHinge.x;
+          float ang = iHinge.y;
+          float rad = iHinge.z;
+          vis = smoothstep(tStem - 0.05, tStem + 0.03, uGrow);
+
+          float clampedT = min(tStem, max(0.002, uGrow));
+          vec3 stemP = bez(clampedT);
+          vec3 stemT = bezTan(clampedT);
+          mat3 basis = stemBasis(stemT);
+
+          vec3 radialLocal = vec3(cos(ang), 0.0, sin(ang));
+          // Slight helical tilt along the vertical stem axis
+          vec3 tanLocal = normalize(vec3(-sin(ang) * 0.18, 1.0, cos(ang) * 0.18));
+
+          targetCenter = stemP + basis * (radialLocal * rad);
+          targetTan = normalize(basis * tanLocal);
+          targetNrm = normalize(basis * radialLocal);
+        } else if (comp < 1.5) {
+          // LEAVES: attach along stem & hinge-unfurl
+          float tAttach = iHinge.x;
+          float leafMask = smoothstep(tAttach, tAttach + 0.14, uGrow) * smoothstep(0.0, 0.32, uLeaf);
+          vis = leafMask;
+
+          vec3 attachP = bez(tAttach);
+          vec3 attachT = bezTan(tAttach);
+          mat3 basis = stemBasis(vec3(attachT.x * 0.35, 1.0, attachT.z * 0.35));
+
+          float lo = clamp((uLeafOpen - stagger * 0.4) / 0.72, 0.0, 1.0);
+          lo = lo * lo * (3.0 - 2.0 * lo);
+
+          vec3 localP = mix(iPos0, iPos1, lo) * mix(0.28, 1.0, leafMask);
+          vec3 localT = normalize(mix(iTan0, iTan1, lo) + vec3(0.0, 1e-6, 0.0));
+          vec3 localN = normalize(mix(iNrm0, iNrm1, lo) + vec3(0.0, 1e-6, 0.0));
+
+          targetCenter = attachP + basis * localP;
+          targetTan = normalize(basis * localT);
+          targetNrm = normalize(basis * localN);
+        } else {
+          // PETALS & CENTER: ride growing stem tip & hinge-preserving bloom
+          vec3 tipP = bez(max(0.02, uGrow));
+          vec3 tipT = bezTan(max(0.02, uGrow));
+          vec3 headUp = normalize(mix(vec3(0.0, 1.0, 0.0), tipT, 0.52));
+          mat3 basis = stemBasis(headUp);
+
+          float localBloom = clamp((uBloom - stagger) / 0.54, 0.0, 1.0);
+          localBloom = localBloom * localBloom * (3.0 - 2.0 * localBloom);
+
+          vec3 r0 = iPos0 - iHinge;
+          vec3 r1 = iPos1 - iHinge;
+          float l0 = length(r0);
+          float l1 = length(r1);
+          vec3 dir0 = r0 / max(l0, 0.0001);
+          vec3 dir1 = r1 / max(l1, 0.0001);
+          vec3 dir = normalize(mix(dir0, dir1, localBloom) + vec3(0.0, 1e-6, 0.0));
+          vec3 localP = (iHinge + dir * mix(l0, l1, localBloom)) * uBudScale;
+
+          vec3 localT = normalize(mix(iTan0, iTan1, localBloom) + vec3(0.0, 1e-6, 0.0));
+          vec3 localN = normalize(mix(iNrm0, iNrm1, localBloom) + vec3(0.0, 1e-6, 0.0));
+
+          targetCenter = tipP + basis * localP;
+          targetTan = normalize(basis * localT);
+          targetNrm = normalize(basis * localN);
+          localScale = mix(0.45, 1.0, uBudScale);
+          vis = smoothstep(0.0, 0.16, arrRaw + 0.02);
+        }
+
+        targetCenter += dualAxisSway(targetCenter, swayW);
+
+        // Swirling quadratic Bezier arrival from surrounding dark
+        vec3 spawnPos = targetCenter + iFrom.xyz;
+        if (spawnPos.y < 0.3) spawnPos.y = 0.3 + fract(seed * 17.0) * 1.5;
+        float swirlAng = (seed - 0.5) * 3.6 * fly + fly * 2.2;
+        float cS = cos(swirlAng), sS = sin(swirlAng);
+        vec3 midOff = iFrom.xyz * 0.52;
+        vec3 swirlMid = targetCenter + vec3(
+          midOff.x * cS - midOff.z * sS,
+          abs(midOff.y) * 0.42 + 1.5 * sin(fly * 3.14159),
+          midOff.x * sS + midOff.z * cS
+        );
+        float invA = 1.0 - arr;
+        vec3 flyCenter = invA*invA*spawnPos + 2.0*invA*arr*swirlMid + arr*arr*targetCenter;
+
+        // Orthonormal surface frame
+        vec3 surfT = normalize(targetTan);
+        vec3 surfN = normalize(targetNrm - dot(targetNrm, surfT) * surfT + vec3(0.0, 1e-6, 0.0));
+        vec3 surfB = cross(surfN, surfT);
+
+        // Camera basis directly from viewMatrix (accurate in BOTH main view and Reflector mirror!)
+        vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+        vec3 camUp    = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+
+        float len = iShape.x * localScale;
+        float h   = iShape.y * localScale;
+
+        // Parabolic ribbon bending on the surface
+        vec3 surfOffset = surfT * (position.x * len)
+                        + surfB * (position.y * h)
+                        + surfN * (iShape.z * localScale * 4.0 * position.x * position.x
+                                 + iShape.w * localScale * 4.0 * position.y * position.y);
+
+        // Camera-facing billboard offset while flying (NaN-free position blend!)
+        vec3 billOffset = (camRight * (position.x * len) + camUp * (position.y * h)) * mix(0.55, 1.15, arr);
+
+        vec3 worldPos = flyCenter + mix(billOffset, surfOffset, settle);
+
+        vWorldPos = worldPos;
+        vNormal = surfN;
+        vVis = vis * opacScale * smoothstep(0.01, 0.35, arrRaw);
+
+        gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
+      }
+    `;
+
+    const MAIN_FRAG_SHADER = /* glsl */ `
+      precision highp float;
+
+      uniform sampler2D uAtlas;
+      uniform float uAtlasSize;
+      uniform vec3 uKeyDir;
+      uniform vec3 uKeyColor;
+      uniform vec3 uRimColor;
+      uniform vec3 uFogColor;
+      uniform float uFogDensity;
+
+      varying vec2 vLocalUv;
+      varying vec4 vUvRect;
+      varying vec3 vColor;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vVis;
+      varying float vFly;
+      varying float vComp;
+
+      void main() {
+        if (vWorldPos.y < 0.0) discard;
+        if (vVis < 0.005) discard;
+
+        vec2 localUv = vLocalUv;
+        if (!gl_FrontFacing) {
+          localUv.x = 1.0 - localUv.x;
+        }
+        vec2 sampleUv = mix(vUvRect.xy, vUvRect.zw, localUv);
+
+        float a = texture2D(uAtlas, sampleUv).a;
+        // Mip-LOD stroke preservation so thin letterforms stay crisp at a distance
+        vec2 dx = dFdx(sampleUv * uAtlasSize);
+        vec2 dy = dFdy(sampleUv * uAtlasSize);
+        float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) + 1e-6));
+        a *= 1.0 + lod * 0.24;
+
+        // Crisp smoothstep alpha coverage (eliminates muddy depth-write fringes)
+        float th = mix(0.92, 0.38, clamp(vVis, 0.0, 1.0));
+        float cov = smoothstep(th - 0.14, th + 0.14, a);
+        if (cov < 0.08) discard;
+
+        vec3 N = normalize(vNormal);
+        if (!gl_FrontFacing) N = -N;
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 L = normalize(uKeyDir);
+
+        float diff = abs(dot(N, L));
+        float rim = pow(1.0 - abs(dot(N, V)), 2.8);
+
+        vec3 lit = vColor * (0.34 + 0.82 * diff) * mix(vec3(1.0), uKeyColor, 0.25)
+                 + uRimColor * rim * (vComp >= 2.5 ? 0.42 : 0.18)
+                 + vec3(1.0, 0.88, 0.82) * vFly * 0.28;
+
+        float dist = length(cameraPosition - vWorldPos);
+        float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
+        lit = mix(lit, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+        gl_FragColor = vec4(lit, cov);
+      }
+    `;
+
+    const HALO_FRAG_SHADER = /* glsl */ `
+      precision highp float;
+
+      uniform sampler2D uAtlas;
+      uniform float uHaloGain;
+
+      varying vec2 vLocalUv;
+      varying vec4 vUvRect;
+      varying vec3 vColor;
+      varying vec3 vWorldPos;
+      varying float vVis;
+      varying float vFly;
+
+      void main() {
+        if (vWorldPos.y < 0.0) discard;
+        if (vFly < 0.02 || vVis < 0.02) discard;
+
+        vec2 localUv = vLocalUv;
+        if (!gl_FrontFacing) localUv.x = 1.0 - localUv.x;
+        vec2 sampleUv = mix(vUvRect.xy, vUvRect.zw, localUv);
+
+        float glow = texture2D(uAtlas, sampleUv, 2.2).a;
+        float w = vFly * vVis * uHaloGain;
+        vec3 col = mix(vColor, vec3(1.0, 0.86, 0.90), 0.35) * glow * w;
+        gl_FragColor = vec4(col, glow * w);
+      }
+    `;
+
+    const sharedLightUniforms = {
+      uAtlas: { value: atlas.texture },
+      uAtlasSize: { value: atlas.size },
+      uKeyDir: { value: new THREE.Vector3(0.42, 0.82, 0.56).normalize() },
+      uKeyColor: { value: new THREE.Color('#ffd0e0') },
+      uRimColor: { value: new THREE.Color('#ffe5be') },
+      uFogColor: { value: new THREE.Color(BG_HEX) },
+      uFogDensity: { value: 0.0155 },
+      uHaloGain: { value: 0.45 }
+    };
+
+    const tulipMeshes = tulipConfigs.map((cfg, idx) => {
+      const geom = buildTulipInstanceGeometry(cfg, rawCounts[idx]);
+
+      const uniforms = {
+        ...sharedLightUniforms,
+        uTime: { value: 0 },
+        uArrive: { value: 0 },
+        uGrow: { value: 0 },
+        uBudScale: { value: 0.22 },
+        uLeaf: { value: 0 },
+        uLeafOpen: { value: 0 },
+        uBloom: { value: 0 },
+        uSway: { value: 0 },
+        uSwayPhase: { value: cfg.swayPhase },
+        uB0: { value: cfg.b0 },
+        uB1: { value: cfg.b1 },
+        uB2: { value: cfg.b2 },
+        uB3: { value: cfg.b3 }
+      };
+
+      const mainMat = new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: MAIN_FRAG_SHADER,
+        transparent: true,
+        depthWrite: true,
+        depthTest: true,
+        side: THREE.DoubleSide
+      });
+
+      const haloMat = new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: HALO_FRAG_SHADER,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      });
+
+      const mainMesh = new THREE.Mesh(geom, mainMat);
+      mainMesh.frustumCulled = false;
+      scene.add(mainMesh);
+
+      const haloMesh = new THREE.Mesh(geom, haloMat);
+      haloMesh.frustumCulled = false;
+      haloMesh.renderOrder = 2;
+      scene.add(haloMesh);
+
+      return { cfg, uniforms, mainMesh, haloMesh };
+    });
+
+    // -----------------------------------------------------------------------
+    // 9. Seamless Glossy Obsidian Mirror Floor at y = 0 (Zero Horizon Seam)
+    // -----------------------------------------------------------------------
+    const bgLinear = new THREE.Color(BG_HEX);
+    const mirrorGeo = new THREE.CircleGeometry(42, 72);
+    const mirrorShader = {
+      name: 'SeamlessObsidianMirror',
+      uniforms: {
+        color: { value: new THREE.Color('#ffffff') },
+        tDiffuse: { value: null },
+        textureMatrix: { value: new THREE.Matrix4() },
+        uBgColor: { value: bgLinear }
+      },
+      vertexShader: /* glsl */ `
+        uniform mat4 textureMatrix;
+        varying vec4 vUv;
+        varying vec3 vWorldPos;
+        void main() {
+          vUv = textureMatrix * vec4(position, 1.0);
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 color;
+        uniform vec3 uBgColor;
+        uniform sampler2D tDiffuse;
+        varying vec4 vUv;
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 refl = texture2DProj(tDiffuse, vUv);
+          float r = length(vWorldPos.xz);
+          // Smooth radial falloff directly into the exact background color (zero hard edge)
+          float falloff = smoothstep(22.0, 1.5, r);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          float fresnel = pow(1.0 - max(V.y, 0.0), 2.2);
+          float reflectMix = clamp((0.36 + 0.44 * fresnel) * falloff, 0.0, 0.72);
+          vec3 col = mix(uBgColor, refl.rgb * color, reflectMix);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    };
+
+    const mirror = new Reflector(mirrorGeo, {
+      clipBias: 0.003,
+      textureWidth: Math.min(1024, Math.floor(window.innerWidth * 0.85)),
+      textureHeight: Math.min(1024, Math.floor(window.innerHeight * 0.85)),
+      color: 0xffffff,
+      shader: mirrorShader
+    });
+    mirror.rotation.x = -Math.PI / 2;
+    mirror.position.y = 0.0;
+    scene.add(mirror);
+
+    // Subtle soft rose-plum pool glow beneath the stems
+    const glowDiscGeo = new THREE.PlaneGeometry(14, 14);
+    const glowDiscMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uOpacity: { value: 0.0 } },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float d = length(vUv - 0.5) * 2.0;
+          float g = exp(-d * d * 5.0) * 0.14 * uOpacity;
+          gl_FragColor = vec4(vec3(0.95, 0.34, 0.58) * g, g);
+        }
+      `
+    });
+    const glowDisc = new THREE.Mesh(glowDiscGeo, glowDiscMat);
+    glowDisc.rotation.x = -Math.PI / 2;
+    glowDisc.position.y = 0.012;
+    scene.add(glowDisc);
+
+    // -----------------------------------------------------------------------
+    // 10. Ambient Luminous Dust Motes
+    // -----------------------------------------------------------------------
+    const dustCount = isMobile ? 240 : 460;
+    const dustRng = mulberry32(90210);
+    const dustPos = new Float32Array(dustCount * 3);
+    const dustSeed = new Float32Array(dustCount * 2);
+    for (let i = 0; i < dustCount; i++) {
+      const ang = dustRng() * Math.PI * 2;
+      const rad = 1.8 + Math.pow(dustRng(), 0.72) * 16.0;
+      dustPos[i * 3] = Math.cos(ang) * rad;
+      dustPos[i * 3 + 1] = 0.4 + dustRng() * 14.5;
+      dustPos[i * 3 + 2] = Math.sin(ang) * rad;
+      dustSeed[i * 2] = dustRng();
+      dustSeed[i * 2 + 1] = 0.7 + dustRng() * 1.6;
+    }
+
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(dustSeed, 2));
+
+    const dustMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uFade: { value: 0 },
+        uPixelRatio: { value: renderer.getPixelRatio() }
+      },
+      vertexShader: /* glsl */ `
+        attribute vec2 aSeed;
+        uniform float uTime;
+        uniform float uFade;
+        uniform float uPixelRatio;
+        varying float vTwinkle;
+        varying float vHue;
+        void main() {
+          vec3 p = position;
+          float t = uTime * (0.14 + aSeed.x * 0.22);
+          p.y += sin(t + aSeed.x * 12.0) * 0.50;
+          p.x += cos(t * 0.8 + aSeed.y * 8.0) * 0.38;
+          p.z += sin(t * 0.65 + aSeed.x * 19.0) * 0.34;
+
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float size = (9.0 + aSeed.y * 12.0) * uPixelRatio / max(1.0, -mv.z * 0.35);
+          gl_PointSize = clamp(size, 1.4, 9.0);
+
+          vTwinkle = (0.35 + 0.65 * sin(uTime * (0.9 + aSeed.x * 1.5) + aSeed.x * 40.0)) * uFade;
+          vHue = aSeed.x;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vTwinkle;
+        varying float vHue;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          if (d > 1.0) discard;
+          float soft = pow(1.0 - d, 2.5);
+          vec3 c1 = vec3(0.98, 0.62, 0.78);
+          vec3 c2 = vec3(1.0, 0.88, 0.76);
+          vec3 col = mix(c1, c2, vHue);
+          gl_FragColor = vec4(col * soft * vTwinkle * 0.8, soft * vTwinkle);
+        }
+      `
+    });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustPoints);
+
+    // -----------------------------------------------------------------------
+    // 11. Post-Processing: Calibrated Bloom + Soft Vignette
+    // -----------------------------------------------------------------------
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.34,  // crisp romantic glow without washing out text
+      0.55,
+      0.58   // high enough threshold so only highlights & flying words bloom
+    );
+    composer.addPass(bloomPass);
+
+    const vignettePass = new ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null },
+        uDarkness: { value: 0.52 },
+        uOffset: { value: 1.08 }
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform float uDarkness;
+        uniform float uOffset;
+        varying vec2 vUv;
+        void main() {
+          vec4 tex = texture2D(tDiffuse, vUv);
+          vec2 uv = (vUv - 0.5) * vec2(1.12, 1.0);
+          float vig = smoothstep(0.46, uOffset, length(uv));
+          vec3 plumVoid = vec3(0.015, 0.005, 0.012);
+          tex.rgb = mix(tex.rgb, plumVoid, vig * uDarkness);
+          gl_FragColor = tex;
+        }
+      `
+    });
+    composer.addPass(vignettePass);
+    composer.addPass(new OutputPass());
+
+    // -----------------------------------------------------------------------
+    // 12. OrbitControls, Full-Framing Camera Choreography & Timeline Controls
+    // -----------------------------------------------------------------------
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.minDistance = 4.5;
+    controls.maxDistance = 38.0;
+    controls.maxPolarAngle = Math.PI * 0.492;
+    controls.enabled = true;
+
+    const DURATION = 30.0;
+    let animTime = 0.0;
+    let isPaused = false;
+    let userTookCamera = false;
+    let choreographyDone = false;
+
+    const hintTextEl = document.getElementById('hintText');
+    const phaseLabelEl = document.getElementById('phaseLabel');
+    const progressBarEl = document.getElementById('progressBar');
+    const progressWrapEl = document.getElementById('progressWrap');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const replayBtn = document.getElementById('replayBtn');
+
+    const camPos = new THREE.Vector3();
+    const camTgt = new THREE.Vector3();
+
+    function computeCameraForTime(t, outPos, outTgt) {
+      const p = clamp(t / DURATION, 0, 1);
+
+      // Smoothly pull out so ALL THREE tulips (top ~y=12.4) + mirror reflection stay fully framed
+      const angle = lerp(-0.48, 0.16, smoothstep(0.02, 0.80, p))
+                  + Math.sin(smoothstep(0.12, 0.90, p) * Math.PI) * 0.36;
+
+      // Adapt pull-back distance for narrow/portrait viewports so side tulips never clip
+      const aspectBoost = camera.aspect < 1.1 ? (1.1 / Math.max(0.55, camera.aspect)) : 1.0;
+      const dist = lerp(7.8, 25.5 * aspectBoost, smoothstep(0.14, 0.92, p));
+      const height = lerp(3.4, 8.8, smoothstep(0.05, 0.72, p))
+                   + lerp(0.0, -0.5, smoothstep(0.75, 1.0, p));
+
+      const tgtY = lerp(2.6, 5.8, smoothstep(0.05, 0.68, p))
+                 + lerp(0.0, -0.35, smoothstep(0.75, 1.0, p));
+
+      outPos.set(
+        Math.sin(angle) * dist,
+        Math.max(2.2, height),
+        Math.cos(angle) * dist
+      );
+      outTgt.set(0.0, tgtY, -0.25);
+    }
+
+    function snapCameraToTime(t) {
+      computeCameraForTime(t, camPos, camTgt);
+      camera.position.copy(camPos);
+      controls.target.copy(camTgt);
+      controls.update();
+    }
+
+    function releaseCamera() {
+      if (!userTookCamera && !choreographyDone) {
+        userTookCamera = true;
+        hintTextEl.style.opacity = '0.82';
+      }
+    }
+    controls.addEventListener('start', releaseCamera);
+
+    function togglePause() {
+      isPaused = !isPaused;
+      playPauseBtn.textContent = isPaused ? 'Play' : 'Pause';
+    }
+
+    function resetAnimation() {
+      animTime = 0.0;
+      isPaused = false;
+      playPauseBtn.textContent = 'Pause';
+      userTookCamera = false;
+      choreographyDone = false;
+      snapCameraToTime(0.0);
+      progressBarEl.style.width = '0%';
+      phaseLabelEl.textContent = 'Dust awakening';
+    }
+
+    function seekToFraction(frac) {
+      animTime = clamp(frac, 0, 1) * DURATION;
+      choreographyDone = animTime >= DURATION;
+      if (!userTookCamera) {
+        snapCameraToTime(animTime);
+      }
+    }
+
+    playPauseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePause();
+    });
+
+    replayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resetAnimation();
+    });
+
+    let isScrubbing = false;
+    function scrubFromPointer(e) {
+      const rect = progressWrapEl.getBoundingClientRect();
+      const frac = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+      seekToFraction(frac);
+    }
+    progressWrapEl.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      isScrubbing = true;
+      progressWrapEl.setPointerCapture(e.pointerId);
+      scrubFromPointer(e);
+    });
+    progressWrapEl.addEventListener('pointermove', (e) => {
+      if (!isScrubbing) return;
+      scrubFromPointer(e);
+    });
+    progressWrapEl.addEventListener('pointerup', (e) => {
+      if (!isScrubbing) return;
+      isScrubbing = false;
+      progressWrapEl.releasePointerCapture(e.pointerId);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'r' || e.key === 'R') {
+        resetAnimation();
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        togglePause();
+      }
+    });
+
+    function getPhaseName(t) {
+      if (t < 3.5) return 'Dust awakening';
+      if (t < 10.0) return 'Rising stems';
+      if (t < 16.0) return 'Unfurling leaves';
+      if (t < 23.0) return 'Blooming';
+      if (t < 30.0) return 'Hero framing';
+      return 'In full bloom';
+    }
+
+    // -----------------------------------------------------------------------
+    // 13. Resize Handling
+    // -----------------------------------------------------------------------
+    function onResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
+      const pr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+      renderer.setPixelRatio(pr);
+      dustMat.uniforms.uPixelRatio.value = pr;
+    }
+    window.addEventListener('resize', onResize);
+
+    // -----------------------------------------------------------------------
+    // 14. Main Animation Loop
+    // -----------------------------------------------------------------------
+    const clock = new THREE.Clock();
+
+    function applyUniformsForTime(t) {
+      const dustFade = smoothstep(0.0, 4.0, t);
+      const arrive = smoothstep(0.4, 22.4, t);
+      const budScale = lerp(0.22, 1.0, smoothstep(0.4, 13.5, t));
+      const grow = smoothstep(1.0, 14.5, t);
+      const leafForm = smoothstep(4.5, 11.0, t);
+      const leafOpen = smoothstep(7.5, 16.0, t);
+      const bloom = smoothstep(10.0, 23.0, t);
+      const sway = smoothstep(20.5, 25.5, t);
+
+      dustMat.uniforms.uTime.value = t;
+      dustMat.uniforms.uFade.value = dustFade;
+      glowDiscMat.uniforms.uOpacity.value = smoothstep(1.0, 12.0, t);
+
+      for (let i = 0; i < tulipMeshes.length; i++) {
+        const u = tulipMeshes[i].uniforms;
+        u.uTime.value = t;
+        u.uArrive.value = arrive;
+        u.uGrow.value = grow;
+        u.uBudScale.value = budScale;
+        u.uLeaf.value = leafForm;
+        u.uLeafOpen.value = leafOpen;
+        u.uBloom.value = bloom;
+        u.uSway.value = sway;
+      }
+
+      phaseLabelEl.textContent = getPhaseName(t);
+      progressBarEl.style.width = `${clamp(t / DURATION, 0, 1) * 100}%`;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (!isPaused && !isScrubbing) {
+        animTime += dt;
+      }
+
+      applyUniformsForTime(animTime);
+
+      if (!userTookCamera && !choreographyDone) {
+        computeCameraForTime(animTime, camPos, camTgt);
+        camera.position.lerp(camPos, 0.085);
+        controls.target.lerp(camTgt, 0.085);
+        if (animTime >= DURATION) {
+          choreographyDone = true;
+        }
+      }
+
+      controls.update();
+      composer.render();
+    }
+
+    // Optional URL query support (?seek=28) for instant previewing
+    const urlParams = new URLSearchParams(window.location.search);
+    const seekParam = Number(urlParams.get('seek'));
+    if (!Number.isNaN(seekParam) && seekParam > 0) {
+      animTime = seekParam;
+    }
+
+    snapCameraToTime(animTime);
+    applyUniformsForTime(animTime);
+    animate();
+  </script>
+</body>
+</html>
